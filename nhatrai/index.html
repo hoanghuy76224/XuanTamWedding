@@ -294,7 +294,7 @@ section{position:relative}
   font-size:.58rem;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);
 }
 .event-card .ev-title{
-  font-family:'Cormorant Garamond',serif;font-size:1.5rem;color:#fff;margin-bottom:1.2rem;
+  font-family:'Cormorant Garamond',serif;font-size:1.75rem;color:#fff;margin-bottom:1.2rem;
 }
 .event-card .ev-date{
   display:grid;justify-items:center;gap:.55rem;margin-bottom:1rem;
@@ -315,7 +315,7 @@ section{position:relative}
 .event-card .ev-place{
   margin-top:1.1rem;font-size:.8rem;line-height:1.6;color:rgba(255,255,255,.8);
 }
-.event-card .ev-place strong{color:#fff;font-weight:500;letter-spacing:.04em}
+.event-card .ev-place strong{font-size:1rem;color:#fff;font-weight:500;letter-spacing:.04em}
 .event-card .ev-lunar{
   margin-top:.6rem;font-family:'Cormorant Garamond',serif;font-style:italic;
   font-size:.9rem;color:rgba(255,255,255,.55);
@@ -762,7 +762,7 @@ section{position:relative}
 
     <div class="event-card reveal d1">
       <span class="tag">Thánh lễ hôn phối</span>
-      <div class="ev-title">Lễ Thành Hôn</div>
+      <div class="ev-title">Lễ Cưới</div>
       <div class="ev-date">
         <div class="ev-weekday">Thứ Sáu</div>
         <time class="ev-date-number" datetime="2027-01-01">01 . 01 . 2027</time>
@@ -792,7 +792,7 @@ section{position:relative}
         (Thôn 6 · Lộc Thành cũ)
       </div>
       <div class="ev-lunar">Nhằm ngày 25 tháng 11 năm Bính Ngọ</div>
-      <a class="maps-link" href="https://www.google.com/maps/search/?api=1&query=Th%C3%B4n+Thanh+B%C3%ACnh%2C+B%E1%BA%A3o+L%C3%A2m+3%2C+L%C3%A2m+%C4%90%E1%BB%93ng" target="_blank" rel="noopener">
+      <a class="maps-link" href="https://www.google.com/maps/search/?api=1&query=11.4563333%2C107.8379722" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
         Xem bản đồ
       </a>
@@ -974,26 +974,55 @@ function initReveals(){
 <button id="musicToggle" aria-label="Bật/tắt nhạc" style="position:fixed;bottom:22px;right:22px;z-index:9999;width:48px;height:48px;border-radius:50%;border:none;background:#5a6b3b;color:#f4efe2;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25);transition:opacity .3s;">
   <svg id="musicIcon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
 </button>
-<audio id="bgMusic" loop preload="auto" src="music.mp3"></audio>
+<div style="text-align:center;padding:1rem">
+  <iframe id="weddingSong" title="Nhạc cưới" width="356" height="200" style="max-width:100%;border:0" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"
+    src="https://www.youtube.com/embed/sBiSqt8k3U4?start=17&amp;enablejsapi=1&amp;playsinline=1"></iframe><br>
+  <a href="https://youtu.be/sBiSqt8k3U4?t=17" target="_blank" rel="noopener">Nghe trên YouTube</a>
+</div>
 <script>
 (function(){
-  var audio=document.getElementById('bgMusic');
-  var btn=document.getElementById('musicToggle');
-  var icon=document.getElementById('musicIcon');
-  var playing=false;
-  var iconOn='<path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle>';
-  var iconOff='<line x1="1" y1="1" x2="23" y2="23"></line><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle>';
-  function setIcon(){icon.innerHTML=playing?iconOn:iconOff;btn.style.opacity=playing?'1':'.55';}
-  setIcon();
-  function toggle(){if(playing){audio.pause();playing=false;setIcon();}else{audio.play().then(function(){playing=true;setIcon();}).catch(function(){});}}
-  btn.addEventListener('click',toggle);
-  audio.play().then(function(){playing=true;setIcon();}).catch(function(){
-    var once=function(){if(!playing){audio.play().then(function(){playing=true;setIcon();}).catch(function(){});}document.removeEventListener('click',once);document.removeEventListener('touchstart',once);};
-    document.addEventListener('click',once);
-    document.addEventListener('touchstart',once);
+  const button = document.getElementById('musicToggle');
+  const playerFrame = document.getElementById('weddingSong');
+  let player, ready = false, requested = false;
+  function markPlaying(playing){
+    button.setAttribute('aria-pressed', String(playing));
+    button.style.opacity = playing ? '1' : '.65';
+  }
+  markPlaying(false);
+  function firstTap(event){
+    if (button.contains(event.target)) return;
+    requested = true;
+    if (ready) player.playVideo();
+  }
+  document.addEventListener('click', firstTap, {once:true});
+  button.addEventListener('click', function(){
+    document.removeEventListener('click', firstTap);
+    requested = ready ? player.getPlayerState() !== 1 : !requested;
+    if (ready) requested ? player.playVideo() : player.pauseVideo();
   });
+  window.onYouTubeIframeAPIReady = function(){
+    player = new YT.Player(playerFrame, {events:{
+      onReady: function(){
+        ready = true;
+        if (requested) player.playVideo();
+      },
+      onStateChange: function(event){
+        markPlaying(event.data === 1);
+        if (event.data === 0){
+          player.seekTo(17, true);
+          player.playVideo();
+        }
+      },
+      onAutoplayBlocked: function(){ markPlaying(false); },
+      onError: function(){
+        markPlaying(false);
+        button.onclick = function(){ window.open('https://youtu.be/sBiSqt8k3U4?t=17','_blank','noopener'); };
+      }
+    }});
+  };
 })();
 </script>
+<script async src="https://www.youtube.com/iframe_api"></script>
 
 <script src="../invite-links.js"></script>
 <script>
