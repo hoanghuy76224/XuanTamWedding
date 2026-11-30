@@ -1681,6 +1681,7 @@
             <p>Nhập tên khách để tạo link thiệp cá nhân hóa, không cần đăng nhập Google. Danh sách link tạo ra được lưu trên máy này.</p>
             <div class="row">
               <input type="text" id="admGuestFor" placeholder="Tên khách (vd: Anh Minh &amp; gia đình)" maxlength="80">
+              <select id="admGuestSide" style="padding:10px 12px;border:1px solid #eadfda;border-radius:12px;background:#fff;font:inherit;color:#2b2326"><option value="gai">Khách nhà gái</option><option value="trai">Khách nhà trai</option></select>
               <button class="qk-btn solid" id="admMkLink">Tạo link</button>
             </div>
             <div class="qk-out" id="admLinkOut">
@@ -1872,8 +1873,8 @@
     var going=rs.filter(yes), notgo=rs.filter(function(x){return !yes(x);});
     var sum=function(a){return a.reduce(function(s,x){return s+n(x);},0);};
     var inv=invLoad();
-    var names={}; rs.forEach(function(x){ names[norm(x.invitedAs)]=1; names[norm(x.guestName)]=1; });
-    var replied=inv.filter(function(it){ return names[norm(it.name)]; }).length;
+    var names={}; rs.forEach(function(x){ names[sideOf(x)+'|'+norm(x.invitedAs)]=1; names[sideOf(x)+'|'+norm(x.guestName)]=1; });
+    var replied=inv.filter(function(it){ return names[(it.side||'gai')+'|'+norm(it.name)]; }).length;
     var unreplied=inv.length-replied;
 
     document.getElementById('qkStats').innerHTML=
@@ -1964,11 +1965,11 @@
   function invRender(){
     var a=invLoad(), box=document.getElementById('admSaved');
     if(!a.length){ box.innerHTML='<div class="qk-note">Link đã tạo sẽ được lưu ở đây (trên máy này).</div>'; return; }
-    var names={}; ALL.filter(function(x){return x.attend;}).forEach(function(x){ names[norm(x.invitedAs)]=1; names[norm(x.guestName)]=1; });
+    var names={}; ALL.filter(function(x){return x.attend;}).forEach(function(x){ names[sideOf(x)+'|'+norm(x.invitedAs)]=1; names[sideOf(x)+'|'+norm(x.guestName)]=1; });
     var h='<div class="qk-saved-hd"><span>Đã tạo '+a.length+' link</span><button class="qk-mini" id="admCopyAll">Chép tất cả</button></div>';
     a.forEach(function(it,i){
-      var r=names[norm(it.name)];
-      h+='<div class="qk-si"><div class="nm"><b>'+esc(it.name)+'</b><span>'+esc(it.link)+'</span></div>'+
+      var r=names[(it.side||'gai')+'|'+norm(it.name)];
+      h+='<div class="qk-si"><div class="nm"><b>'+esc(it.name)+'</b><span>'+((it.side==='trai')?'Nhà trai':'Nhà gái')+'</span><span>'+esc(it.link)+'</span></div>'+
          '<span class="qk-tag '+(r?'yes':'nr')+'">'+(r?'Đã trả lời':'Chưa trả lời')+'</span>'+
          '<button class="qk-mini" data-c="'+i+'">Chép</button><button class="qk-mini x" data-x="'+i+'">Xoá</button></div>';
     });
@@ -1976,7 +1977,7 @@
     box.querySelectorAll('[data-c]').forEach(function(b){ b.onclick=function(){ copyText(a[+b.dataset.c].link,b,'Chép'); }; });
     box.querySelectorAll('[data-x]').forEach(function(b){ b.onclick=function(){ var arr=invLoad(); arr.splice(+b.dataset.x,1); invSave(arr); render(); }; });
     document.getElementById('admCopyAll').onclick=function(){
-      copyText(a.map(function(it){ return it.name+': '+it.link; }).join('\n'), this, 'Chép tất cả');
+      copyText(a.map(function(it){ return it.name+' ('+((it.side==='trai')?'nhà trai':'nhà gái')+'): '+it.link; }).join('\n'), this, 'Chép tất cả');
     };
   }
   document.getElementById('admMkLink').addEventListener('click', async function(){
@@ -1984,11 +1985,13 @@
     var button=this, out=document.getElementById('admLinkOut');
     button.disabled=true; button.textContent='Đang tạo…'; out.classList.remove('on');
     try{
+      var side=document.getElementById('admGuestSide').value;
       var invitation=await window.InviteLinks.create(name), link=invitation.link;
+      if(side==='trai'){ var u=new URL(link); u.pathname=u.pathname.replace(/\/(nhatrai\/?)?$/,'/nhatrai/'); link=u.href; }
       document.getElementById('admLinkText').textContent=link; out.classList.add('on');
       document.getElementById('admCopyLink').onclick=function(){ copyText(link,this,'Sao chép'); };
-      var a=invLoad().filter(function(it){ return it.name!==invitation.name; });
-      a.unshift({name:invitation.name, link:link, at:Date.now()}); invSave(a);
+      var a=invLoad().filter(function(it){ return !(it.name===invitation.name && (it.side||'gai')===side); });
+      a.unshift({name:invitation.name, side:side, link:link, at:Date.now()}); invSave(a);
       document.getElementById('admGuestFor').value=''; render();
     } catch(error){ alert(error.message || 'Chưa tạo được link, vui lòng thử lại.'); }
     finally{ button.disabled=false; button.textContent='Tạo link'; }
