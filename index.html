@@ -1671,6 +1671,8 @@
           <div class="qk-h">Theo trạng thái</div>
           <div class="qk-legend"><span><i style="background:#0e9f6e"></i>Sẽ tham dự</span><span><i style="background:#e5446d"></i>Không tham dự</span><span><i style="background:#d9d2cf"></i>Chưa trả lời</span></div>
           <div class="qk-rows" id="qkRows"></div>
+          <div class="qk-h">Theo bên</div>
+          <div class="qk-rows" id="qkSide"></div>
         </div>
 
         <div class="qk-pane" id="qkGs" data-t="gs">
@@ -1886,6 +1888,12 @@
       '<button class="qk-row" data-go="no"><div class="t"><span>Không tham dự</span><em>'+notgo.length+' lượt</em></div><div class="d">Đã báo không đến được</div><div class="qk-bar r"><b style="width:'+pct(notgo.length,tot)+'%"></b></div></button>'+
       '<button class="qk-row" data-go="all"><div class="t"><span>Chưa trả lời</span><em>'+unreplied+' link</em></div><div class="d">Link đã tạo nhưng chưa thấy phản hồi</div><div class="qk-bar n"><b style="width:'+pct(unreplied,tot)+'%"></b></div></button>';
     root.querySelectorAll('.qk-row').forEach(function(b){ b.onclick=function(){ setFilter(b.getAttribute('data-go')); setTab('gs'); }; });
+    var sideHtml='';
+    [['gai','Nhà gái'],['trai','Nhà trai']].forEach(function(k){
+      var a=rs.filter(function(x){return sideOf(x)===k[0];}), g=a.filter(yes);
+      sideHtml+='<div class="qk-row" style="cursor:default"><div class="t"><span>'+k[1]+'</span><em>'+sum(g)+' người sẽ đến</em></div><div class="d">'+a.length+' lượt phản hồi · '+g.length+' sẽ đến · '+(a.length-g.length)+' không đến</div><div class="qk-bar g"><b style="width:'+pct(a.length,rs.length)+'%"></b></div></div>';
+    });
+    document.getElementById('qkSide').innerHTML=sideHtml;
 
     var list=rs.filter(function(x){ if(sideF && sideOf(x)!==sideF) return false; if(filt==='yes') return yes(x); if(filt==='no') return !yes(x); return true; });
     document.getElementById('admRsvpCnt').textContent=list.length+' lượt · '+sum(list)+' khách';
