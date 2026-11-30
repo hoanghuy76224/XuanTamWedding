@@ -1693,6 +1693,11 @@
               <div class="qk-chip" data-f="yes">Sẽ đến</div>
               <div class="qk-chip" data-f="no">Không đến</div>
             </div>
+            <div class="qk-chips" id="admSideFilters">
+              <div class="qk-chip on" data-s="">Cả hai nhà</div>
+              <div class="qk-chip" data-s="gai">Nhà gái</div>
+              <div class="qk-chip" data-s="trai">Nhà trai</div>
+            </div>
             <button class="qk-btn solid" id="admCsv">Xuất CSV</button>
           </div>
           <div class="qk-note" id="admRsvpCnt" style="margin-bottom:10px"></div>
@@ -1799,7 +1804,7 @@
   /* =================================== */
 
   var root=document.getElementById('adminRoot'), gate=document.getElementById('admGate'), appEl=document.getElementById('admApp'),
-      ALL=[], filt="all", loadedOnce=false, tab="ov";
+      ALL=[], filt="all", sideF="", loadedOnce=false, tab="ov";
 
   function isAdmin(){ return location.hash.toLowerCase()==="#admin"; }
   function route(){
@@ -1837,6 +1842,8 @@
   function yes(x){ return x.attend==='Có tham dự'; }
   function n(x){ return yes(x)?(parseInt(x.numGuest,10)||0):0; }
   function norm(t){ return String(t||'').trim().toLowerCase(); }
+  function sideOf(x){ return x.side==='Nhà trai'?'trai':'gai'; }
+  function sideLb(x){ return sideOf(x)==='trai'?'Nhà trai':'Nhà gái'; }
 
   /* ===== tab ===== */
   function setTab(t){
@@ -1880,7 +1887,7 @@
       '<button class="qk-row" data-go="all"><div class="t"><span>Chưa trả lời</span><em>'+unreplied+' link</em></div><div class="d">Link đã tạo nhưng chưa thấy phản hồi</div><div class="qk-bar n"><b style="width:'+pct(unreplied,tot)+'%"></b></div></button>';
     root.querySelectorAll('.qk-row').forEach(function(b){ b.onclick=function(){ setFilter(b.getAttribute('data-go')); setTab('gs'); }; });
 
-    var list=rs.filter(function(x){ if(filt==='yes') return yes(x); if(filt==='no') return !yes(x); return true; });
+    var list=rs.filter(function(x){ if(sideF && sideOf(x)!==sideF) return false; if(filt==='yes') return yes(x); if(filt==='no') return !yes(x); return true; });
     document.getElementById('admRsvpCnt').textContent=list.length+' lượt · '+sum(list)+' khách';
     if(!list.length) document.getElementById('admRsvpBody').innerHTML='<div class="qk-empty">Chưa có xác nhận nào.</div>';
     else {
@@ -1888,6 +1895,7 @@
       list.forEach(function(x){
         h+='<div class="qk-item"><div class="hd"><div class="nm">'+esc(x.guestName)+(x.invitedAs&&x.invitedAs!==x.guestName?'<small>mời: '+esc(x.invitedAs)+'</small>':'')+'</div>'+
            '<span class="qk-tag '+(yes(x)?'yes':'no')+'">'+(yes(x)?'Sẽ đến · '+n(x)+' người':'Không đến')+'</span></div>'+
+           '<div class="mt"><span class="qk-tag nr">'+sideLb(x)+'</span></div>'+
            '<div class="mt"><span>'+esc(fmtDate(x.createdAt))+'</span><button class="qk-del" data-id="'+x.id+'">Xoá</button></div></div>';
       });
       document.getElementById('admRsvpBody').innerHTML=h;
@@ -1919,13 +1927,19 @@
     root.querySelectorAll('.qk-chip').forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-f')===f); });
     render();
   }
+  document.getElementById('admSideFilters').addEventListener('click', function(e){
+    var c=e.target.closest('.qk-chip'); if(!c) return;
+    sideF=c.getAttribute('data-s')||'';
+    document.querySelectorAll('#admSideFilters .qk-chip').forEach(function(x){ x.classList.toggle('on', x===c); });
+    render();
+  });
   document.getElementById('admFilters').addEventListener('click', function(e){
     var c=e.target.closest('.qk-chip'); if(!c) return; setFilter(c.getAttribute('data-f'));
   });
 
   document.getElementById('admCsv').addEventListener('click', function(){
-    var rows=[['Khách','Mời với tên','Tham dự','Số khách','Lời chúc','Thời gian']];
-    ALL.forEach(function(x){ rows.push([x.guestName||'',x.invitedAs||'',x.attend||'',yes(x)?n(x):0,x.wish||'',fmtDate(x.createdAt)]); });
+    var rows=[['Khách','Mời với tên','Bên','Tham dự','Số khách','Lời chúc','Thời gian']];
+    ALL.forEach(function(x){ rows.push([x.guestName||'',x.invitedAs||'',sideLb(x),x.attend||'',yes(x)?n(x):0,x.wish||'',fmtDate(x.createdAt)]); });
     var csv='﻿'+rows.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
     var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
     a.download='khach-moi-xuan-tam.csv'; document.body.appendChild(a); a.click(); a.remove();
